@@ -146,6 +146,7 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 20,
     backgroundColor: '#f5f5f5',
+    alignItems: 'center',
   },
   scrollContainer: {
     flexGrow: 1,
@@ -295,6 +296,7 @@ const styles = StyleSheet.create({
   logoutButton: {
     height: 50,
     width: 140,
+    borderRadius: 25,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
