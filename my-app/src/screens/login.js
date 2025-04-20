@@ -126,6 +126,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 20,
     backgroundColor: '#fff',
+    alignItems: 'center',
   },
   title: {
     fontSize: 24,
@@ -136,6 +137,7 @@ const styles = StyleSheet.create({
   },
   input: {
     height: 50,
+    width: '100%',
     borderColor: '#ddd',
     borderWidth: 1,
     borderRadius: 8,
@@ -147,7 +149,8 @@ const styles = StyleSheet.create({
   },
   button: {
     height: 50,
-    borderRadius: 8,
+    width: 100,
+    borderRadius: 25,
     backgroundColor: '#28a745',
     justifyContent: 'center',
     alignItems: 'center',
