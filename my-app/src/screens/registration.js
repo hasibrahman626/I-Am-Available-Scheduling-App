@@ -1,18 +1,13 @@
 import React, { useState } from 'react';
 import { 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  StyleSheet, 
-  Alert,
-  ScrollView,
-  Switch,
-  ActivityIndicator
+  View, Text, TextInput, TouchableOpacity, StyleSheet, Alert,
+  ScrollView, Switch, ActivityIndicator, Image 
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth, db } from '../firebase/config';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Ionicons } from '@expo/vector-icons';
 
 const RegisterScreen = ({ navigation }) => {
@@ -23,16 +18,46 @@ const RegisterScreen = ({ navigation }) => {
   const [degree, setDegree] = useState(''); 
   const [isTeacher, setIsTeacher] = useState(false);
   const [isStudent, setIsStudent] = useState(false);
+  const [image, setImage] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const handleTeacherToggle = (value) => {
     setIsTeacher(value);
-    if (value) setIsStudent(false); // Only one role allowed
+    if (value) setIsStudent(false);
   };
 
   const handleStudentToggle = (value) => {
     setIsStudent(value);
-    if (value) setIsTeacher(false); // Only one role allowed
+    if (value) setIsTeacher(false);
+  };
+
+  const pickImage = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert("Permission required", "Camera roll access is needed to upload an image.");
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+
+    if (!result.canceled) {
+      setImage(result.assets[0].uri);
+    }
+  };
+
+  const uploadImageAsync = async (uri, uid) => {
+    const response = await fetch(uri);
+    const blob = await response.blob();
+    const storage = getStorage();
+    const imageRef = ref(storage, `profileImages/${uid}`);
+    await uploadBytes(imageRef, blob);
+    const downloadURL = await getDownloadURL(imageRef);
+    return downloadURL;
   };
 
   const handleRegister = async () => {
@@ -61,6 +86,11 @@ const RegisterScreen = ({ navigation }) => {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
+      let photoURL = '';
+      if (image) {
+        photoURL = await uploadImageAsync(image, user.uid);
+      }
+
       await setDoc(doc(db, "users", user.uid), {
         name,
         email,
@@ -68,7 +98,8 @@ const RegisterScreen = ({ navigation }) => {
         role: isTeacher ? 'teacher' : 'student',
         verified: false,
         createdAt: serverTimestamp(),
-        uid: user.uid
+        uid: user.uid,
+        photoURL,
       });
 
       Alert.alert(
@@ -77,9 +108,9 @@ const RegisterScreen = ({ navigation }) => {
         [{ text: 'OK', onPress: () => navigation.navigate('Login') }]
       );
     } catch (error) {
-      console.error("Full registration error:", error);
-      let errorMessage = 'Registration failed. Please try again.';
-      
+      console.error("Registration error:", error);
+      let errorMessage = error.message || 'An unknown error occurred';
+
       switch (error.code) {
         case 'auth/email-already-in-use':
           errorMessage = 'Email already in use';
@@ -96,10 +127,8 @@ const RegisterScreen = ({ navigation }) => {
         case 'auth/network-request-failed':
           errorMessage = 'Network error. Please check your internet connection';
           break;
-        default:
-          errorMessage = error.message || 'An unknown error occurred';
       }
-      
+
       Alert.alert('Registration Error', errorMessage);
     } finally {
       setLoading(false);
@@ -109,87 +138,39 @@ const RegisterScreen = ({ navigation }) => {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Create Account</Text>
-      
-      <TextInput
-        style={styles.input}
-        placeholder="Full Name"
-        value={name}
-        onChangeText={setName}
-      />
-      
-      <TextInput
-        style={styles.input}
-        placeholder="Degree"
-        value={degree}
-        onChangeText={setDegree}
-      />
-      
-      <TextInput
-        style={styles.input}
-        placeholder="Email"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
-      
-      <TextInput
-        style={styles.input}
-        placeholder="Password (min 6 characters)"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
-      
-      <TextInput
-        style={styles.input}
-        placeholder="Confirm Password"
-        value={confirmPassword}
-        onChangeText={setConfirmPassword}
-        secureTextEntry
-      />
+
+      <TouchableOpacity style={styles.imagePicker} onPress={pickImage}>
+        {image ? (
+          <Image source={{ uri: image }} style={styles.profileImage} />
+        ) : (
+          <Ionicons name="person-circle" size={100} color="#888" />
+        )}
+        <Text style={styles.imageText}>Upload Profile Picture</Text>
+      </TouchableOpacity>
+
+      <TextInput style={styles.input} placeholder="Full Name" value={name} onChangeText={setName} />
+      <TextInput style={styles.input} placeholder="Degree" value={degree} onChangeText={setDegree} />
+      <TextInput style={styles.input} placeholder="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+      <TextInput style={styles.input} placeholder="Password" value={password} onChangeText={setPassword} secureTextEntry />
+      <TextInput style={styles.input} placeholder="Confirm Password" value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
 
       <View style={styles.roleContainer}>
         <View style={styles.switchContainer}>
           <Text style={styles.switchLabel}>I am a Teacher</Text>
-          <Switch
-            value={isTeacher}
-            onValueChange={handleTeacherToggle}
-            thumbColor={isTeacher ? '#28a745' : '#f4f3f4'}
-            trackColor={{ false: '#767577', true: '#81b0ff' }}
-          />
+          <Switch value={isTeacher} onValueChange={handleTeacherToggle} />
         </View>
-        
         <View style={styles.switchContainer}>
           <Text style={styles.switchLabel}>I am a Student</Text>
-          <Switch
-            value={isStudent}
-            onValueChange={handleStudentToggle}
-            thumbColor={isStudent ? '#28a745' : '#f4f3f4'}
-            trackColor={{ false: '#767577', true: '#81b0ff' }}
-          />
+          <Switch value={isStudent} onValueChange={handleStudentToggle} />
         </View>
       </View>
-      
-      <TouchableOpacity 
-        style={styles.smallButton} 
-        onPress={handleRegister}
-        disabled={loading}
-      >
-        {loading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.buttonText}>Register</Text>
-        )}
+
+      <TouchableOpacity style={styles.smallButton} onPress={handleRegister} disabled={loading}>
+        {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Register</Text>}
       </TouchableOpacity>
-      
-      <TouchableOpacity 
-        style={styles.link} 
-        onPress={() => navigation.navigate('Login')}
-      >
-        <Text style={styles.linkText}>
-          Already have an account? Login here
-        </Text>
+
+      <TouchableOpacity style={styles.link} onPress={() => navigation.navigate('Login')}>
+        <Text style={styles.linkText}>Already have an account? Login here</Text>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -251,6 +232,19 @@ const styles = StyleSheet.create({
   },
   switchLabel: {
     fontSize: 16,
+  },
+  imagePicker: {
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  profileImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    marginBottom: 8,
+  },
+  imageText: {
+    color: '#555',
   },
 });
 

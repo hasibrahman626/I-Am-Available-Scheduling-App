@@ -7,10 +7,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { auth, db } from './src/firebase/config';
 import { onAuthStateChanged } from 'firebase/auth';
 import { useState, useEffect } from 'react';
-
 import { getDoc, doc } from 'firebase/firestore';
 
-// Rest of your App.js remains the same
 // Import all screens
 import LoginScreen from './src/screens/login';
 import RegisterScreen from './src/screens/registration';
@@ -20,6 +18,8 @@ import GroupScreen from './src/screens/GroupScreen';
 import ManageRolesScreen from './src/screens/ManageRolesScreen';
 import AvailabilityScreen from './src/screens/AvailabilityScreen';
 import AdminNotificationsScreen from './src/screens/AdminNotificationsScreen';
+import EditProfileScreen from './src/screens/EditProfileScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -45,12 +45,31 @@ function HomeTabs() {
         },
         tabBarActiveTintColor: '#28a745',
         tabBarInactiveTintColor: 'gray',
+        tabBarStyle: {
+          paddingBottom: 5,
+          height: 60,
+        },
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Group" component={GroupScreen} />
-      <Tab.Screen name="Manage Roles" component={ManageRolesScreen} />
-      <Tab.Screen name="Availability" component={AvailabilityScreen} />
+      <Tab.Screen 
+        name="Home" 
+        component={HomeScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Tab.Screen 
+        name="Group" 
+        component={GroupScreen} 
+        options={{ title: 'Groups' }} 
+      />
+      <Tab.Screen 
+        name="Manage Roles" 
+        component={ManageRolesScreen} 
+        options={{ title: 'Manage' }} 
+      />
+      <Tab.Screen 
+        name="Availability" 
+        component={AvailabilityScreen} 
+      />
     </Tab.Navigator>
   );
 }
@@ -61,9 +80,7 @@ export default function App() {
   const [userData, setUserData] = useState(null);
 
   useEffect(() => {
-    console.log("Checking auth state...");
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      console.log("Auth state changed:", user);
       setUser(user);
       
       if (user) {
@@ -109,6 +126,16 @@ export default function App() {
                 options={{ headerShown: false }}
               />
             )}
+            <Stack.Screen 
+              name="EditProfile" 
+              component={EditProfileScreen}
+              options={{ title: 'Edit Profile' }}
+            />
+            <Stack.Screen 
+              name="Settings" 
+              component={SettingsScreen}
+              options={{ title: 'Settings' }}
+            />
           </>
         ) : (
           <>
