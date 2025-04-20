@@ -5,7 +5,8 @@ import {
   TextInput, 
   TouchableOpacity, 
   StyleSheet, 
-  Alert 
+  Alert,
+  ActivityIndicator
 } from 'react-native';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../firebase/config';
@@ -16,34 +17,51 @@ const LoginScreen = ({ navigation }) => {
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
-    if (!email || !password) {
-      Alert.alert('Error', 'Please enter both email and password');
+    if (!email) {
+      Alert.alert('Error', 'Please enter your email address');
+      return;
+    }
+
+    if (!password) {
+      Alert.alert('Error', 'Please enter your password');
       return;
     }
 
     setLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+      console.log('User logged in successfully:', user.uid);
+      
       // Navigation to Home happens automatically via onAuthStateChanged in App.js
     } catch (error) {
+      console.error('Login error:', error);
       let errorMessage = 'Login failed. Please try again.';
       
       switch (error.code) {
         case 'auth/invalid-email':
-          errorMessage = 'Invalid email address';
+          errorMessage = 'Invalid email address format';
           break;
         case 'auth/user-disabled':
           errorMessage = 'This account has been disabled';
           break;
         case 'auth/user-not-found':
-          errorMessage = 'No user found with this email';
+          errorMessage = 'No account found with this email';
           break;
         case 'auth/wrong-password':
           errorMessage = 'Incorrect password';
           break;
+        case 'auth/too-many-requests':
+          errorMessage = 'Too many attempts. Account temporarily locked. Try again later or reset your password.';
+          break;
+        case 'auth/network-request-failed':
+          errorMessage = 'Network error. Please check your internet connection.';
+          break;
+        default:
+          errorMessage = error.message || 'An unknown error occurred';
       }
       
-      Alert.alert('Error', errorMessage);
+      Alert.alert('Login Error', errorMessage);
     } finally {
       setLoading(false);
     }
@@ -60,6 +78,8 @@ const LoginScreen = ({ navigation }) => {
         onChangeText={setEmail}
         autoCapitalize="none"
         keyboardType="email-address"
+        autoCorrect={false}
+        placeholderTextColor="#999"
       />
       
       <TextInput
@@ -68,32 +88,34 @@ const LoginScreen = ({ navigation }) => {
         value={password}
         onChangeText={setPassword}
         secureTextEntry
+        placeholderTextColor="#999"
       />
       
       <TouchableOpacity 
-        style={styles.smallGreenButton} 
+        style={[styles.button, loading && styles.buttonDisabled]} 
         onPress={handleLogin}
         disabled={loading}
       >
-        <Text style={styles.buttonText}>
-          {loading ? 'Logging in...' : 'Login'}
-        </Text>
+        {loading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.buttonText}>Login</Text>
+        )}
       </TouchableOpacity>
       
       <TouchableOpacity 
+        style={styles.secondaryButton}
         onPress={() => navigation.navigate('ForgotPassword')}
       >
-        <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+        <Text style={styles.secondaryButtonText}>Forgot Password?</Text>
       </TouchableOpacity>
       
-      <TouchableOpacity 
-        style={styles.link} 
-        onPress={() => navigation.navigate('Register')}
-      >
-        <Text style={styles.linkText}>
-          Don't have an account? Register here
-        </Text>
-      </TouchableOpacity>
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>Don't have an account?</Text>
+        <TouchableOpacity onPress={() => navigation.navigate('Register')}>
+          <Text style={styles.footerLink}>Register here</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };
@@ -103,13 +125,14 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: 20,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: '#fff',
   },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
     marginBottom: 30,
     textAlign: 'center',
+    color: '#333',
   },
   input: {
     height: 50,
@@ -119,34 +142,47 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     marginBottom: 15,
     backgroundColor: '#fff',
+    fontSize: 16,
+    color: '#333',
   },
-  smallGreenButton: {
-    height: 40,
-    width: 120,
-    alignSelf: 'center',
-    borderRadius: 20,
+  button: {
+    height: 50,
+    borderRadius: 8,
     backgroundColor: '#28a745',
     justifyContent: 'center',
     alignItems: 'center',
+    marginTop: 10,
     marginBottom: 15,
+  },
+  buttonDisabled: {
+    backgroundColor: '#cccccc',
   },
   buttonText: {
     color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
   },
-  forgotPasswordText: {
-    color: '#6c757d',
-    textAlign: 'center',
-    marginBottom: 20,
-    textDecorationLine: 'underline',
-  },
-  link: {
+  secondaryButton: {
     padding: 10,
+    alignItems: 'center',
   },
-  linkText: {
+  secondaryButtonText: {
     color: '#007bff',
-    textAlign: 'center',
+    fontSize: 14,
+  },
+  footer: {
+    marginTop: 20,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  footerText: {
+    color: '#666',
+    marginRight: 5,
+  },
+  footerLink: {
+    color: '#007bff',
+    fontWeight: 'bold',
   },
 });
 

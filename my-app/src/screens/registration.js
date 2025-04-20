@@ -6,12 +6,13 @@ import {
   TouchableOpacity, 
   StyleSheet, 
   Alert,
-  Image
+  ScrollView,
+  Switch,
+  ActivityIndicator
 } from 'react-native';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth, db } from '../firebase/config';
-import { doc, setDoc } from 'firebase/firestore';
-import * as ImagePicker from 'expo-image-picker';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Ionicons } from '@expo/vector-icons';
 
 const RegisterScreen = ({ navigation }) => {
@@ -20,26 +21,28 @@ const RegisterScreen = ({ navigation }) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [degree, setDegree] = useState(''); 
-  const [hashtag, setHashtag] = useState('');
-  const [profilePic, setProfilePic] = useState(null);
+  const [isTeacher, setIsTeacher] = useState(false);
+  const [isStudent, setIsStudent] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const pickImage = async () => {
-    let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 1,
-    });
+  const handleTeacherToggle = (value) => {
+    setIsTeacher(value);
+    if (value) setIsStudent(false); // Only one role allowed
+  };
 
-    if (!result.canceled) {
-      setProfilePic(result.assets[0].uri);
-    }
+  const handleStudentToggle = (value) => {
+    setIsStudent(value);
+    if (value) setIsTeacher(false); // Only one role allowed
   };
 
   const handleRegister = async () => {
-    if (!email || !password || !name || !degree || !confirmPassword || !hashtag) {
+    if (!email || !password || !name || !degree || !confirmPassword) {
       Alert.alert('Error', 'Please fill all fields');
+      return;
+    }
+
+    if (!isTeacher && !isStudent) {
+      Alert.alert('Error', 'Please select a role (Teacher or Student)');
       return;
     }
 
@@ -48,24 +51,33 @@ const RegisterScreen = ({ navigation }) => {
       return;
     }
 
+    if (password.length < 6) {
+      Alert.alert('Error', 'Password should be at least 6 characters');
+      return;
+    }
+
     setLoading(true);
     try {
-      // Create user in Firebase Auth
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      
-      // Create user document in Firestore
-      await setDoc(doc(db, "users", userCredential.user.uid), {
+      const user = userCredential.user;
+
+      await setDoc(doc(db, "users", user.uid), {
         name,
         email,
         degree,
-        hashtag,
-        profilePic: profilePic || null,
-        createdAt: new Date(),
+        role: isTeacher ? 'teacher' : 'student',
+        verified: false,
+        createdAt: serverTimestamp(),
+        uid: user.uid
       });
-      
-      Alert.alert('Success', 'Account created successfully!');
-      navigation.navigate('Login');
+
+      Alert.alert(
+        'Success', 
+        'Account created successfully! Awaiting admin verification.',
+        [{ text: 'OK', onPress: () => navigation.navigate('Login') }]
+      );
     } catch (error) {
+      console.error("Full registration error:", error);
       let errorMessage = 'Registration failed. Please try again.';
       
       switch (error.code) {
@@ -73,34 +85,30 @@ const RegisterScreen = ({ navigation }) => {
           errorMessage = 'Email already in use';
           break;
         case 'auth/invalid-email':
-          errorMessage = 'Invalid email address';
+          errorMessage = 'Invalid email address format';
           break;
         case 'auth/weak-password':
           errorMessage = 'Password should be at least 6 characters';
           break;
+        case 'auth/operation-not-allowed':
+          errorMessage = 'Email/password accounts are not enabled';
+          break;
+        case 'auth/network-request-failed':
+          errorMessage = 'Network error. Please check your internet connection';
+          break;
+        default:
+          errorMessage = error.message || 'An unknown error occurred';
       }
       
-      Alert.alert('Error', errorMessage);
+      Alert.alert('Registration Error', errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Create Account</Text>
-      
-      {/* Profile Picture Upload */}
-      <TouchableOpacity style={styles.profilePicContainer} onPress={pickImage}>
-        {profilePic ? (
-          <Image source={{ uri: profilePic }} style={styles.profilePic} />
-        ) : (
-          <Ionicons name="person-circle-outline" size={100} color="#ccc" />
-        )}
-        <View style={styles.cameraIcon}>
-          <Ionicons name="camera" size={24} color="white" />
-        </View>
-      </TouchableOpacity>
       
       <TextInput
         style={styles.input}
@@ -127,14 +135,6 @@ const RegisterScreen = ({ navigation }) => {
       
       <TextInput
         style={styles.input}
-        placeholder="Unique Hashtag (e.g., #john2023)"
-        value={hashtag}
-        onChangeText={setHashtag}
-        autoCapitalize="none"
-      />
-      
-      <TextInput
-        style={styles.input}
         placeholder="Password (min 6 characters)"
         value={password}
         onChangeText={setPassword}
@@ -148,15 +148,39 @@ const RegisterScreen = ({ navigation }) => {
         onChangeText={setConfirmPassword}
         secureTextEntry
       />
+
+      <View style={styles.roleContainer}>
+        <View style={styles.switchContainer}>
+          <Text style={styles.switchLabel}>I am a Teacher</Text>
+          <Switch
+            value={isTeacher}
+            onValueChange={handleTeacherToggle}
+            thumbColor={isTeacher ? '#28a745' : '#f4f3f4'}
+            trackColor={{ false: '#767577', true: '#81b0ff' }}
+          />
+        </View>
+        
+        <View style={styles.switchContainer}>
+          <Text style={styles.switchLabel}>I am a Student</Text>
+          <Switch
+            value={isStudent}
+            onValueChange={handleStudentToggle}
+            thumbColor={isStudent ? '#28a745' : '#f4f3f4'}
+            trackColor={{ false: '#767577', true: '#81b0ff' }}
+          />
+        </View>
+      </View>
       
       <TouchableOpacity 
         style={styles.smallButton} 
         onPress={handleRegister}
         disabled={loading}
       >
-        <Text style={styles.buttonText}>
-          {loading ? 'Creating account...' : 'Register'}
-        </Text>
+        {loading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.buttonText}>Register</Text>
+        )}
       </TouchableOpacity>
       
       <TouchableOpacity 
@@ -167,13 +191,13 @@ const RegisterScreen = ({ navigation }) => {
           Already have an account? Login here
         </Text>
       </TouchableOpacity>
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 20,
     backgroundColor: '#f5f5f5',
@@ -181,26 +205,8 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    marginBottom: 20,
+    marginBottom: 30,
     textAlign: 'center',
-  },
-  profilePicContainer: {
-    alignSelf: 'center',
-    marginBottom: 20,
-    position: 'relative',
-  },
-  profilePic: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-  },
-  cameraIcon: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    backgroundColor: '#28a745',
-    borderRadius: 15,
-    padding: 5,
   },
   input: {
     height: 50,
@@ -232,6 +238,19 @@ const styles = StyleSheet.create({
   linkText: {
     color: '#007bff',
     textAlign: 'center',
+  },
+  roleContainer: {
+    marginBottom: 20,
+  },
+  switchContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 15,
+    paddingHorizontal: 10,
+  },
+  switchLabel: {
+    fontSize: 16,
   },
 });
 
