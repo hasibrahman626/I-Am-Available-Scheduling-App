@@ -293,6 +293,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   logoutButton: {
+    height: 50,
+    width: 140,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
