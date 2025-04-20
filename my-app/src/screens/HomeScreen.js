@@ -32,7 +32,6 @@ const HomeScreen = ({ navigation }) => {
   };
 
   const navigateToEditProfile = () => {
-    // For now, use static data if userData isn't available
     const staticUserData = {
       name: "Hasib Rahman",
       email: "Haisb@gmail.com",
@@ -44,11 +43,18 @@ const HomeScreen = ({ navigation }) => {
       userData: userData || staticUserData 
     });
   };
+
   return (
     <View style={styles.container}>
+      {/* Logo at the top */}
+      <View style={styles.logoContainer}>
+        <Text style={styles.logoTextTop}>I am</Text>
+        <Text style={styles.logoTextBottom}>Available</Text>
+      </View>
+
       {/* Header with welcome message and icons */}
       <View style={styles.header}>
-        <Text style={styles.welcomeText}>Welcome to the Best Scheduling App</Text>
+        
         <View style={styles.headerIcons}>
           <TouchableOpacity 
             onPress={() => navigation.navigate('Settings')} 
@@ -129,25 +135,31 @@ const HomeScreen = ({ navigation }) => {
   );
 };
 
-
-// Add these new styles to your StyleSheet:
 const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  noDataContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   container: {
     flex: 1,
     padding: 20,
     backgroundColor: '#f5f5f5',
     alignItems: 'center',
   },
+  // Logo styles
+  logoContainer: {
+    alignItems: 'center',
+    marginBottom: 20,
+    marginTop: 10,
+  },
+  logoTextTop: {
+    fontSize: 24,
+    fontWeight: '300',
+    color: '#333',
+  },
+  logoTextBottom: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: '#28a745',
+    marginTop: -5,
+  },
+  // Existing styles
   scrollContainer: {
     flexGrow: 1,
   },
@@ -157,12 +169,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 20,
   },
-  welcomeText: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
-    flex: 1,
-  },
+  
   headerIcons: {
     flexDirection: 'row',
   },
@@ -259,39 +266,10 @@ const styles = StyleSheet.create({
     color: '#6c757d',
     marginLeft: 10,
   },
-  featuresSection: {
-    marginBottom: 20,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 15,
-    color: '#333',
-  },
-  featuresGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
-  featureCard: {
-    width: '30%',
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    padding: 15,
+  noDataContainer: {
+    flex: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 15,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  featureIcon: {
-    marginBottom: 8,
-  },
-  featureText: {
-    fontSize: 14,
-    textAlign: 'center',
   },
   logoutButton: {
     height: 50,
