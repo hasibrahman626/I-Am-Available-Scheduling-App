@@ -32,8 +32,6 @@ const LoginScreen = ({ navigation }) => {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
       console.log('User logged in successfully:', user.uid);
-      
-      // Navigation to Home happens automatically via onAuthStateChanged in App.js
     } catch (error) {
       console.error('Login error:', error);
       let errorMessage = 'Login failed. Please try again.';
@@ -69,6 +67,11 @@ const LoginScreen = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
+      <View style={styles.logoContainer}>
+        <Text style={styles.logoTextTop}>I am</Text>
+        <Text style={styles.logoTextBottom}>Available</Text>
+      </View>
+
       <Text style={styles.title}>Schedule App Login</Text>
       
       <TextInput
@@ -126,7 +129,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 20,
     backgroundColor: '#fff',
+  },
+  logoContainer: {
     alignItems: 'center',
+    marginBottom: 10,
+    marginTop: 40,
+  },
+  logoTextTop: {
+    fontSize: 24,
+    fontWeight: '300',
+    color: '#333',
+  },
+  logoTextBottom: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: '#28a745',
+    marginTop: -5,
   },
   title: {
     fontSize: 24,
@@ -156,6 +174,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 10,
     marginBottom: 15,
+    alignSelf: 'center',
   },
   buttonDisabled: {
     backgroundColor: '#cccccc',
