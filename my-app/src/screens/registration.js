@@ -5,11 +5,14 @@ import {
   TextInput, 
   TouchableOpacity, 
   StyleSheet, 
-  Alert 
+  Alert,
+  Image
 } from 'react-native';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth, db } from '../firebase/config';
 import { doc, setDoc } from 'firebase/firestore';
+import * as ImagePicker from 'expo-image-picker';
+import { Ionicons } from '@expo/vector-icons';
 
 const RegisterScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -17,10 +20,25 @@ const RegisterScreen = ({ navigation }) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [degree, setDegree] = useState(''); 
+  const [hashtag, setHashtag] = useState('');
+  const [profilePic, setProfilePic] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  const pickImage = async () => {
+    let result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 1,
+    });
+
+    if (!result.canceled) {
+      setProfilePic(result.assets[0].uri);
+    }
+  };
+
   const handleRegister = async () => {
-    if (!email || !password || !name || !degree || !confirmPassword) {
+    if (!email || !password || !name || !degree || !confirmPassword || !hashtag) {
       Alert.alert('Error', 'Please fill all fields');
       return;
     }
@@ -40,6 +58,8 @@ const RegisterScreen = ({ navigation }) => {
         name,
         email,
         degree,
+        hashtag,
+        profilePic: profilePic || null,
         createdAt: new Date(),
       });
       
@@ -70,6 +90,18 @@ const RegisterScreen = ({ navigation }) => {
     <View style={styles.container}>
       <Text style={styles.title}>Create Account</Text>
       
+      {/* Profile Picture Upload */}
+      <TouchableOpacity style={styles.profilePicContainer} onPress={pickImage}>
+        {profilePic ? (
+          <Image source={{ uri: profilePic }} style={styles.profilePic} />
+        ) : (
+          <Ionicons name="person-circle-outline" size={100} color="#ccc" />
+        )}
+        <View style={styles.cameraIcon}>
+          <Ionicons name="camera" size={24} color="white" />
+        </View>
+      </TouchableOpacity>
+      
       <TextInput
         style={styles.input}
         placeholder="Full Name"
@@ -91,6 +123,14 @@ const RegisterScreen = ({ navigation }) => {
         onChangeText={setEmail}
         autoCapitalize="none"
         keyboardType="email-address"
+      />
+      
+      <TextInput
+        style={styles.input}
+        placeholder="Unique Hashtag (e.g., #john2023)"
+        value={hashtag}
+        onChangeText={setHashtag}
+        autoCapitalize="none"
       />
       
       <TextInput
@@ -141,8 +181,26 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    marginBottom: 30,
+    marginBottom: 20,
     textAlign: 'center',
+  },
+  profilePicContainer: {
+    alignSelf: 'center',
+    marginBottom: 20,
+    position: 'relative',
+  },
+  profilePic: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+  },
+  cameraIcon: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    backgroundColor: '#28a745',
+    borderRadius: 15,
+    padding: 5,
   },
   input: {
     height: 50,
