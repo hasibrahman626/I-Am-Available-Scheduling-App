@@ -1,26 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TouchableOpacity, 
-  TextInput, 
-  Image, 
-  ActivityIndicator, 
-  Alert, 
-  ScrollView 
+  View, Text, StyleSheet, TouchableOpacity, TextInput, 
+  Image, ActivityIndicator, Alert, ScrollView 
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { auth, db } from '../firebase/config';
+import { doc, updateDoc } from 'firebase/firestore';
+import { updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
 
-const EditProfileScreen = ({ navigation }) => {
+const EditProfileScreen = ({ navigation, route }) => {
   const [userData, setUserData] = useState({
     name: "",
     degree: "",
     email: "",
-    photoURL: null,
-    password: ""
+    photoURL: null
   });
   
   const [currentPassword, setCurrentPassword] = useState('');
@@ -30,20 +25,17 @@ const EditProfileScreen = ({ navigation }) => {
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [passwordError, setPasswordError] = useState('');
 
-  // Load user data from storage
   useEffect(() => {
     const loadUserData = async () => {
       try {
-        const storedUser = await AsyncStorage.getItem('userData');
+        if (route.params?.user) {
+          setUserData(route.params.user);
+          return;
+        }
+
+        const storedUser = await AsyncStorage.getItem('currentUser');
         if (storedUser) {
-          const parsedUser = JSON.parse(storedUser);
-          setUserData({
-            name: parsedUser.name || "",
-            degree: parsedUser.degree || "",
-            email: parsedUser.email || "",
-            photoURL: parsedUser.photoURL || null,
-            password: parsedUser.password || ""
-          });
+          setUserData(JSON.parse(storedUser));
         }
       } catch (error) {
         console.error('Error loading user data:', error);
@@ -52,9 +44,8 @@ const EditProfileScreen = ({ navigation }) => {
     };
     
     loadUserData();
-  }, []);
+  }, [route.params]);
 
-  // Handle image selection
   const pickImage = async () => {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -79,7 +70,6 @@ const EditProfileScreen = ({ navigation }) => {
     }
   };
 
-  // Save profile changes
   const handleSave = async () => {
     if (!userData.name || !userData.email) {
       Alert.alert('Error', 'Name and email are required');
@@ -88,7 +78,17 @@ const EditProfileScreen = ({ navigation }) => {
 
     setLoading(true);
     try {
-      await AsyncStorage.setItem('userData', JSON.stringify(userData));
+      const user = auth.currentUser;
+      if (user) {
+        await updateDoc(doc(db, "users", user.uid), {
+          name: userData.name,
+          degree: userData.degree,
+          email: userData.email,
+          photoURL: userData.photoURL
+        });
+      }
+
+      await AsyncStorage.setItem('currentUser', JSON.stringify(userData));
       Alert.alert('Success', 'Profile updated successfully');
       navigation.goBack();
     } catch (error) {
@@ -99,29 +99,19 @@ const EditProfileScreen = ({ navigation }) => {
     }
   };
 
-  // Handle password change
   const handlePasswordChange = async () => {
-    // Validate inputs
-    if (!currentPassword) {
-      setPasswordError('Current password is required');
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordError('All fields are required');
       return;
     }
-    if (!newPassword) {
-      setPasswordError('New password is required');
-      return;
-    }
+
     if (newPassword.length < 6) {
       setPasswordError('Password must be at least 6 characters');
       return;
     }
+
     if (newPassword !== confirmPassword) {
       setPasswordError('Passwords do not match');
-      return;
-    }
-
-    // Verify current password
-    if (userData.password && userData.password !== currentPassword) {
-      setPasswordError('Current password is incorrect');
       return;
     }
 
@@ -129,33 +119,56 @@ const EditProfileScreen = ({ navigation }) => {
     setPasswordError('');
 
     try {
-      // Update user data with new password
+      const user = auth.currentUser;
+      
+      // Reauthenticate user
+      const credential = EmailAuthProvider.credential(
+        user.email,
+        currentPassword
+      );
+      
+      await reauthenticateWithCredential(user, credential);
+      
+      // Update password in Firebase Authentication
+      await updatePassword(user, newPassword);
+      
+      // Update user data in Firestore
+      await updateDoc(doc(db, "users", user.uid), {
+        password: newPassword
+      });
+
+      // Update local storage
       const updatedUser = {
         ...userData,
         password: newPassword
       };
-
-      // Save to storage
-      await AsyncStorage.setItem('userData', JSON.stringify(updatedUser));
-      
-      // Update local state
-      setUserData(updatedUser);
+      await AsyncStorage.setItem('currentUser', JSON.stringify(updatedUser));
       
       // Clear form
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       
-      Alert.alert('Success', 'Password changed successfully');
+      Alert.alert('Success', 'Password changed successfully!');
     } catch (error) {
       console.error('Error changing password:', error);
-      setPasswordError('Failed to change password');
+      
+      let errorMessage = 'Failed to change password';
+      switch (error.code) {
+        case 'auth/wrong-password':
+          errorMessage = 'Current password is incorrect';
+          break;
+        case 'auth/requires-recent-login':
+          errorMessage = 'Please login again to change password';
+          break;
+      }
+      
+      setPasswordError(errorMessage);
     } finally {
       setPasswordLoading(false);
     }
   };
 
-  // Handle input changes
   const handleInputChange = (field, value) => {
     setUserData(prev => ({...prev, [field]: value}));
   };
@@ -177,7 +190,6 @@ const EditProfileScreen = ({ navigation }) => {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
-        {/* Profile Picture */}
         <TouchableOpacity style={styles.imageContainer} onPress={pickImage}>
           {userData.photoURL ? (
             <Image source={{ uri: userData.photoURL }} style={styles.profileImage} />
@@ -191,7 +203,6 @@ const EditProfileScreen = ({ navigation }) => {
           </View>
         </TouchableOpacity>
 
-        {/* Profile Information */}
         <View style={styles.formGroup}>
           <Text style={styles.label}>Full Name</Text>
           <TextInput
@@ -224,7 +235,6 @@ const EditProfileScreen = ({ navigation }) => {
           />
         </View>
 
-        {/* Password Change Section */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Change Password</Text>
         </View>

@@ -9,6 +9,7 @@ import { auth, db } from '../firebase/config';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const RegisterScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -100,11 +101,23 @@ const RegisterScreen = ({ navigation }) => {
         createdAt: serverTimestamp(),
         uid: user.uid,
         photoURL,
+        password // Store temporarily for demo (remove in production)
       });
+
+      // Store in AsyncStorage
+      await AsyncStorage.setItem('currentUser', JSON.stringify({
+        uid: user.uid,
+        email,
+        name,
+        degree,
+        photoURL,
+        role: isTeacher ? 'teacher' : 'student',
+        password // Store temporarily for demo (remove in production)
+      }));
 
       Alert.alert(
         'Success', 
-        'Account created successfully! Awaiting admin verification.',
+        'Account created successfully!',
         [{ text: 'OK', onPress: () => navigation.navigate('Login') }]
       );
     } catch (error) {

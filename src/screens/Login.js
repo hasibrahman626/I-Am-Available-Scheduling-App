@@ -1,15 +1,12 @@
 import React, { useState } from 'react';
 import { 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  StyleSheet, 
-  Alert,
-  ActivityIndicator
+  View, Text, TextInput, TouchableOpacity, StyleSheet, 
+  Alert, ActivityIndicator 
 } from 'react-native';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '../firebase/config';
+import { auth, db } from '../firebase/config';
+import { doc, getDoc } from 'firebase/firestore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -31,7 +28,27 @@ const LoginScreen = ({ navigation }) => {
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
-      console.log('User logged in successfully:', user.uid);
+      
+      // Get additional user data from Firestore
+      const userDoc = await getDoc(doc(db, "users", user.uid));
+      if (userDoc.exists()) {
+        const userData = userDoc.data();
+        
+        // Store user data in AsyncStorage
+        await AsyncStorage.setItem('currentUser', JSON.stringify({
+          uid: user.uid,
+          email: user.email,
+          name: userData.name,
+          degree: userData.degree,
+          photoURL: userData.photoURL,
+          role: userData.role,
+          password: password // Store temporarily for demo (remove in production)
+        }));
+        
+        navigation.navigate('Home');
+      } else {
+        throw new Error('User data not found');
+      }
     } catch (error) {
       console.error('Login error:', error);
       let errorMessage = 'Login failed. Please try again.';
