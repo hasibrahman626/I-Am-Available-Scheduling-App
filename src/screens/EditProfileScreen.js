@@ -1,66 +1,163 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, Image, ActivityIndicator, Alert, ScrollView } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { 
+  View, 
+  Text, 
+  StyleSheet, 
+  TouchableOpacity, 
+  TextInput, 
+  Image, 
+  ActivityIndicator, 
+  Alert, 
+  ScrollView 
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const EditProfileScreen = ({ navigation }) => {
-  // Static user data
-  const staticUserData = {
-    name: "Hasib Rahman",
-    degree: "Computer Science",
-    email: "Hasib@gmail.com",
-    photoURL: null
-  };
-
-  const [name, setName] = useState(staticUserData.name);
-  const [degree, setDegree] = useState(staticUserData.degree);
-  const [email, setEmail] = useState(staticUserData.email);
+  const [userData, setUserData] = useState({
+    name: "",
+    degree: "",
+    email: "",
+    photoURL: null,
+    password: ""
+  });
+  
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [image, setImage] = useState(staticUserData.photoURL);
   const [loading, setLoading] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
 
+  // Load user data from storage
+  useEffect(() => {
+    const loadUserData = async () => {
+      try {
+        const storedUser = await AsyncStorage.getItem('userData');
+        if (storedUser) {
+          const parsedUser = JSON.parse(storedUser);
+          setUserData({
+            name: parsedUser.name || "",
+            degree: parsedUser.degree || "",
+            email: parsedUser.email || "",
+            photoURL: parsedUser.photoURL || null,
+            password: parsedUser.password || ""
+          });
+        }
+      } catch (error) {
+        console.error('Error loading user data:', error);
+        Alert.alert('Error', 'Failed to load profile data');
+      }
+    };
+    
+    loadUserData();
+  }, []);
+
+  // Handle image selection
   const pickImage = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert("Permission required", "Camera roll access is needed to upload an image.");
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Permission required", "Camera roll access is needed to upload an image.");
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.7,
+      });
+
+      if (!result.canceled) {
+        setUserData(prev => ({...prev, photoURL: result.assets[0].uri}));
+      }
+    } catch (error) {
+      console.error('Error picking image:', error);
+      Alert.alert('Error', 'Failed to select image');
+    }
+  };
+
+  // Save profile changes
+  const handleSave = async () => {
+    if (!userData.name || !userData.email) {
+      Alert.alert('Error', 'Name and email are required');
       return;
     }
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-    });
-
-    if (!result.canceled) {
-      setImage(result.assets[0].uri);
+    setLoading(true);
+    try {
+      await AsyncStorage.setItem('userData', JSON.stringify(userData));
+      Alert.alert('Success', 'Profile updated successfully');
+      navigation.goBack();
+    } catch (error) {
+      console.error('Error saving profile:', error);
+      Alert.alert('Error', 'Failed to save profile');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleSave = () => {
-    setLoading(true);
-    // Simulate API call with timeout
-    setTimeout(() => {
-      Alert.alert('Success', 'Profile updated successfully (demo)');
-      setLoading(false);
-      navigation.goBack();
-    }, 1000);
-  };
+  // Handle password change
+  const handlePasswordChange = async () => {
+    // Validate inputs
+    if (!currentPassword) {
+      setPasswordError('Current password is required');
+      return;
+    }
+    if (!newPassword) {
+      setPasswordError('New password is required');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPasswordError('Password must be at least 6 characters');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Passwords do not match');
+      return;
+    }
 
-  const handlePasswordChange = () => {
+    // Verify current password
+    if (userData.password && userData.password !== currentPassword) {
+      setPasswordError('Current password is incorrect');
+      return;
+    }
+
     setPasswordLoading(true);
-    // Simulate API call with timeout
-    setTimeout(() => {
-      Alert.alert('Success', 'Password changed successfully (demo)');
+    setPasswordError('');
+
+    try {
+      // Update user data with new password
+      const updatedUser = {
+        ...userData,
+        password: newPassword
+      };
+
+      // Save to storage
+      await AsyncStorage.setItem('userData', JSON.stringify(updatedUser));
+      
+      // Update local state
+      setUserData(updatedUser);
+      
+      // Clear form
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      
+      Alert.alert('Success', 'Password changed successfully');
+    } catch (error) {
+      console.error('Error changing password:', error);
+      setPasswordError('Failed to change password');
+    } finally {
       setPasswordLoading(false);
-    }, 1000);
+    }
+  };
+
+  // Handle input changes
+  const handleInputChange = (field, value) => {
+    setUserData(prev => ({...prev, [field]: value}));
   };
 
   return (
@@ -80,9 +177,10 @@ const EditProfileScreen = ({ navigation }) => {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
+        {/* Profile Picture */}
         <TouchableOpacity style={styles.imageContainer} onPress={pickImage}>
-          {image ? (
-            <Image source={{ uri: image }} style={styles.profileImage} />
+          {userData.photoURL ? (
+            <Image source={{ uri: userData.photoURL }} style={styles.profileImage} />
           ) : (
             <View style={styles.profilePlaceholder}>
               <Ionicons name="person" size={40} color="#fff" />
@@ -93,12 +191,13 @@ const EditProfileScreen = ({ navigation }) => {
           </View>
         </TouchableOpacity>
 
+        {/* Profile Information */}
         <View style={styles.formGroup}>
           <Text style={styles.label}>Full Name</Text>
           <TextInput
             style={styles.input}
-            value={name}
-            onChangeText={setName}
+            value={userData.name}
+            onChangeText={(text) => handleInputChange('name', text)}
             placeholder="Enter your name"
           />
         </View>
@@ -107,8 +206,8 @@ const EditProfileScreen = ({ navigation }) => {
           <Text style={styles.label}>Degree</Text>
           <TextInput
             style={styles.input}
-            value={degree}
-            onChangeText={setDegree}
+            value={userData.degree}
+            onChangeText={(text) => handleInputChange('degree', text)}
             placeholder="Enter your degree"
           />
         </View>
@@ -117,14 +216,15 @@ const EditProfileScreen = ({ navigation }) => {
           <Text style={styles.label}>Email</Text>
           <TextInput
             style={styles.input}
-            value={email}
-            onChangeText={setEmail}
+            value={userData.email}
+            onChangeText={(text) => handleInputChange('email', text)}
             placeholder="Enter your email"
             keyboardType="email-address"
             autoCapitalize="none"
           />
         </View>
 
+        {/* Password Change Section */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Change Password</Text>
         </View>
@@ -137,6 +237,7 @@ const EditProfileScreen = ({ navigation }) => {
             onChangeText={setCurrentPassword}
             placeholder="Enter current password"
             secureTextEntry
+            autoCapitalize="none"
           />
         </View>
 
@@ -146,8 +247,9 @@ const EditProfileScreen = ({ navigation }) => {
             style={styles.input}
             value={newPassword}
             onChangeText={setNewPassword}
-            placeholder="Enter new password"
+            placeholder="Enter new password (min 6 characters)"
             secureTextEntry
+            autoCapitalize="none"
           />
         </View>
 
@@ -159,13 +261,21 @@ const EditProfileScreen = ({ navigation }) => {
             onChangeText={setConfirmPassword}
             placeholder="Confirm new password"
             secureTextEntry
+            autoCapitalize="none"
           />
         </View>
 
+        {passwordError ? (
+          <Text style={styles.errorText}>{passwordError}</Text>
+        ) : null}
+
         <TouchableOpacity
-          style={styles.passwordButton}
+          style={[
+            styles.passwordButton,
+            (!currentPassword || !newPassword || !confirmPassword) && styles.disabledButton
+          ]}
           onPress={handlePasswordChange}
-          disabled={passwordLoading}
+          disabled={passwordLoading || !currentPassword || !newPassword || !confirmPassword}
         >
           {passwordLoading ? (
             <ActivityIndicator color="#fff" />
@@ -269,10 +379,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 10,
   },
+  disabledButton: {
+    backgroundColor: '#cccccc',
+  },
   passwordButtonText: {
     color: '#fff',
     fontWeight: '600',
     fontSize: 16,
+  },
+  errorText: {
+    color: '#dc3545',
+    marginTop: 5,
+    textAlign: 'center',
+    fontSize: 14,
   },
 });
 
