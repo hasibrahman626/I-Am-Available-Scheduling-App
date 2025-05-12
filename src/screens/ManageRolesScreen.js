@@ -5,16 +5,17 @@ import {
   StyleSheet, 
   TextInput, 
   TouchableOpacity, 
-  ScrollView,
-  FlatList
+  FlatList,
+  Modal
 } from 'react-native';
+import { Picker } from '@react-native-picker/picker';
 import { Ionicons } from '@expo/vector-icons';
 
 const ManageRolesScreen = () => {
   const [searchText, setSearchText] = useState('');
-  
-  // Demo data matching your screenshot
-  const demoUsers = [
+  const [editingUser, setEditingUser] = useState(null); // Initialize as null
+  const [selectedRole, setSelectedRole] = useState('');
+  const [users, setUsers] = useState([
     {
       id: '1',
       name: 'Student AAA',
@@ -33,14 +34,30 @@ const ManageRolesScreen = () => {
       role: 'Professor',
       hashtag: '#ProfCCC'
     }
-  ];
+  ]);
 
-  // Filter users based on search text
-  const filteredUsers = demoUsers.filter(user => 
+  const roles = ['Student', 'Tutor', 'Professor', 'Admin', 'Assistant'];
+
+  const filteredUsers = users.filter(user => 
     user.name.toLowerCase().includes(searchText.toLowerCase()) ||
     user.role.toLowerCase().includes(searchText.toLowerCase()) ||
     user.hashtag.toLowerCase().includes(searchText.toLowerCase())
   );
+
+  const handleEdit = (user) => {
+    setEditingUser(user);
+    setSelectedRole(user.role);
+  };
+
+  const saveChanges = () => {
+    if (editingUser) {
+      const updatedUsers = users.map(user => 
+        user.id === editingUser.id ? { ...user, role: selectedRole } : user
+      );
+      setUsers(updatedUsers);
+      setEditingUser(null);
+    }
+  };
 
   const renderUserCard = ({ item }) => (
     <View style={styles.userCard}>
@@ -49,7 +66,10 @@ const ManageRolesScreen = () => {
         <Text style={styles.userRole}>Role: {item.role}</Text>
         <Text style={styles.userHashtag}>{item.hashtag}</Text>
       </View>
-      <TouchableOpacity style={styles.editButton}>
+      <TouchableOpacity 
+        style={styles.editButton}
+        onPress={() => handleEdit(item)}
+      >
         <Text style={styles.editButtonText}>Edit</Text>
       </TouchableOpacity>
     </View>
@@ -81,6 +101,51 @@ const ManageRolesScreen = () => {
         keyExtractor={item => item.id}
         contentContainerStyle={styles.listContainer}
       />
+
+      {/* Edit Modal - Only render when editingUser exists */}
+      {editingUser && (
+        <Modal
+          visible={!!editingUser}
+          animationType="slide"
+          transparent={true}
+          onRequestClose={() => setEditingUser(null)}
+        >
+          <View style={styles.modalContainer}>
+            <View style={styles.modalContent}>
+              <Text style={styles.modalTitle}>Edit Role</Text>
+              <Text style={styles.modalSubtitle}>{editingUser.name}</Text>
+              
+              <View style={styles.pickerContainer}>
+                <Text style={styles.pickerLabel}>Select Role:</Text>
+                <Picker
+                  selectedValue={selectedRole}
+                  style={styles.picker}
+                  onValueChange={(itemValue) => setSelectedRole(itemValue)}
+                >
+                  {roles.map((role, index) => (
+                    <Picker.Item key={index} label={role} value={role} />
+                  ))}
+                </Picker>
+              </View>
+
+              <View style={styles.modalButtons}>
+                <TouchableOpacity 
+                  style={[styles.modalButton, styles.cancelButton]}
+                  onPress={() => setEditingUser(null)}
+                >
+                  <Text style={styles.buttonText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity 
+                  style={[styles.modalButton, styles.saveButton]}
+                  onPress={saveChanges}
+                >
+                  <Text style={styles.buttonText}>Save</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
     </View>
   );
 };
@@ -155,6 +220,65 @@ const styles = StyleSheet.create({
   editButtonText: {
     color: '#fff',
     fontWeight: '500',
+  },
+  modalContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  modalContent: {
+    backgroundColor: 'white',
+    borderRadius: 10,
+    padding: 20,
+    width: '80%',
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 5,
+    textAlign: 'center',
+  },
+  modalSubtitle: {
+    fontSize: 16,
+    marginBottom: 20,
+    textAlign: 'center',
+    color: '#555',
+  },
+  pickerContainer: {
+    marginVertical: 15,
+  },
+  pickerLabel: {
+    fontSize: 16,
+    marginBottom: 5,
+    color: '#333',
+  },
+  picker: {
+    height: 50,
+    width: '100%',
+    backgroundColor: '#f5f5f5',
+    borderRadius: 5,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 20,
+  },
+  modalButton: {
+    padding: 10,
+    borderRadius: 5,
+    width: '48%',
+    alignItems: 'center',
+  },
+  cancelButton: {
+    backgroundColor: '#dc3545',
+  },
+  saveButton: {
+    backgroundColor: '#28a745',
+  },
+  buttonText: {
+    color: 'white',
+    fontWeight: 'bold',
   },
 });
 
