@@ -24,9 +24,16 @@ const LoginScreen = ({ navigation }) => {
       return;
     }
 
+    // Add email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      Alert.alert('Error', 'Please enter a valid email address');
+      return;
+    }
+
     setLoading(true);
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password);
       const user = userCredential.user;
       
       // Get additional user data from Firestore
@@ -34,18 +41,26 @@ const LoginScreen = ({ navigation }) => {
       if (userDoc.exists()) {
         const userData = userDoc.data();
         
-        // Store user data in AsyncStorage
+        // Check if user is verified (if you have this field)
+        if (userData.verified === false) {
+          throw new Error('Account not yet verified by admin');
+        }
+
         await AsyncStorage.setItem('currentUser', JSON.stringify({
           uid: user.uid,
           email: user.email,
           name: userData.name,
-          degree: userData.degree,
-          photoURL: userData.photoURL,
-          role: userData.role,
-          password: password // Store temporarily for demo (remove in production)
+          role: userData.role
         }));
         
-        navigation.navigate('Home');
+        // Navigate to appropriate screen based on role
+        if (userData.role === 'teacher') {
+          navigation.replace('TeacherDashboard');
+        } else if (userData.role === 'student') {
+          navigation.replace('StudentDashboard');
+        } else {
+          navigation.replace('Main');
+        }
       } else {
         throw new Error('User data not found');
       }
@@ -65,6 +80,9 @@ const LoginScreen = ({ navigation }) => {
           break;
         case 'auth/wrong-password':
           errorMessage = 'Incorrect password';
+          break;
+        case 'auth/invalid-credential':
+          errorMessage = 'Invalid email or password';
           break;
         case 'auth/too-many-requests':
           errorMessage = 'Too many attempts. Account temporarily locked. Try again later or reset your password.';
