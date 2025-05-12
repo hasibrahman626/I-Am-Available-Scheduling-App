@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View, Text } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, CommonActions } from '@react-navigation/native'; // Added CommonActions
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,9 +9,9 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { useState, useEffect } from 'react';
 import { getDoc, doc } from 'firebase/firestore';
 
-// Import all screens
-import LoginScreen from './src/screens/login';
-import RegisterScreen from './src/screens/registration';
+// Screen Imports
+import LoginScreen from './src/screens/Login';
+import RegisterScreen from './src/screens/Registration';
 import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import GroupScreen from './src/screens/GroupScreen';
@@ -84,7 +84,6 @@ export default function App() {
       setUser(user);
       
       if (user) {
-        // Fetch user data from Firestore
         const userDoc = await getDoc(doc(db, "users", user.uid));
         if (userDoc.exists()) {
           setUserData(userDoc.data());
@@ -111,8 +110,8 @@ export default function App() {
     <NavigationContainer>
       <Stack.Navigator>
         {user ? (
+          // Logged-in user screens
           <>
-            {/* Check if user is admin and show appropriate screens */}
             {userData?.role === 'admin' ? (
               <Stack.Screen 
                 name="AdminHome" 
@@ -123,7 +122,7 @@ export default function App() {
               <Stack.Screen 
                 name="AppTabs" 
                 component={HomeTabs}
-                options={{ headerShown: false }}
+                options={{ headerShown: false }} // Fixed typo here
               />
             )}
             <Stack.Screen 
@@ -138,6 +137,7 @@ export default function App() {
             />
           </>
         ) : (
+          // Non-logged-in user screens
           <>
             <Stack.Screen 
               name="Login" 

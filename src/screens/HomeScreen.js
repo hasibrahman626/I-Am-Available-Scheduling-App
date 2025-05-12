@@ -138,133 +138,129 @@ const HomeScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
+    padding: 16, // Reduced from 20
     backgroundColor: '#f5f5f5',
-    alignItems: 'center',
   },
   // Logo styles
   logoContainer: {
     alignItems: 'center',
-    marginBottom: 20,
-    marginTop: 10,
+    marginBottom: 16,
+    marginTop: 8,
   },
   logoTextTop: {
-    fontSize: 24,
+    fontSize: 22, // Slightly smaller
     fontWeight: '300',
     color: '#333',
   },
   logoTextBottom: {
-    fontSize: 32,
+    fontSize: 28, // Slightly smaller
     fontWeight: '700',
     color: '#28a745',
-    marginTop: -5,
+    marginTop: -4, // Adjusted
   },
-  // Existing styles
   scrollContainer: {
     flexGrow: 1,
+    width: '100%', // Ensure full width
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
+    justifyContent: 'flex-end', // Align icons to right
+    marginBottom: 16,
   },
-  
   headerIcons: {
     flexDirection: 'row',
-  },
-  settingsButton: {
-    marginRight: 15,
+    gap: 12, // Better spacing between icons
   },
   userCard: {
     backgroundColor: '#fff',
     borderRadius: 12,
-    padding: 16,
+    padding: 12, // Reduced from 16
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 6,
     elevation: 3,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   userInfo: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 15,
+    marginBottom: 12, // Reduced from 15
   },
   profileImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    marginRight: 15,
+    width: 64, // Reduced from 80
+    height: 64, // Reduced from 80
+    borderRadius: 32, // Half of width/height
+    marginRight: 12, // Reduced from 15
   },
   profileIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: '#6c757d',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 15,
+    marginRight: 12,
   },
   userDetails: {
     flex: 1,
   },
   userName: {
-    fontSize: 18,
+    fontSize: 16, // Reduced from 18
     fontWeight: 'bold',
-    marginBottom: 5,
+    marginBottom: 4, // Reduced from 5
   },
   roleContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap', // Allow wrapping if needed
   },
   roleText: {
-    fontSize: 15,
+    fontSize: 13, // Reduced from 15
     fontWeight: '600',
-    marginRight: 10,
+    marginRight: 8, // Reduced from 10
     color: '#495057',
   },
   verifiedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#e8f5e9',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
+    paddingHorizontal: 6, // Reduced from 8
+    paddingVertical: 2, // Reduced from 4
+    borderRadius: 10, // Reduced from 12
   },
   pendingBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#fff8e1',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 10,
   },
   verifiedText: {
-    fontSize: 12,
+    fontSize: 11, // Reduced from 12
     color: '#28a745',
-    marginLeft: 4,
+    marginLeft: 3, // Reduced from 4
   },
   pendingText: {
-    fontSize: 12,
+    fontSize: 11,
     color: '#ffc107',
-    marginLeft: 4,
+    marginLeft: 3,
   },
   additionalInfo: {
     borderTopWidth: 1,
     borderTopColor: '#eee',
-    paddingTop: 15,
+    paddingTop: 12, // Reduced from 15
   },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 8, // Reduced from 10
   },
   infoText: {
-    fontSize: 14,
+    fontSize: 13, // Reduced from 14
     color: '#6c757d',
-    marginLeft: 10,
+    marginLeft: 8, // Reduced from 10
   },
   noDataContainer: {
     flex: 1,
@@ -272,21 +268,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logoutButton: {
-    height: 50,
+    height: 48, // Slightly reduced
     width: 140,
-    borderRadius: 25,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#dc3545',
-    padding: 14,
-    borderRadius: 10,
+    padding: 12, // Reduced from 14
+    borderRadius: 8, // Slightly smaller
     marginTop: 'auto',
+    alignSelf: 'center', // Center the button
   },
   logoutText: {
     color: '#fff',
-    marginLeft: 8,
+    marginLeft: 6, // Reduced from 8
     fontWeight: '600',
+    fontSize: 14, // Explicit size
   },
 });
 
