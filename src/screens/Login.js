@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { 
-  View, Text, TextInput, TouchableOpacity, StyleSheet, 
-  Alert, ActivityIndicator 
+  View, 
+  Text, 
+  TextInput, 
+  TouchableOpacity, 
+  StyleSheet, 
+  Alert,
+  ActivityIndicator
 } from 'react-native';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth, db } from '../firebase/config';
-import { doc, getDoc } from 'firebase/firestore';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { auth } from '../firebase/config';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -24,46 +27,11 @@ const LoginScreen = ({ navigation }) => {
       return;
     }
 
-    // Add email format validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      Alert.alert('Error', 'Please enter a valid email address');
-      return;
-    }
-
     setLoading(true);
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
-      
-      // Get additional user data from Firestore
-      const userDoc = await getDoc(doc(db, "users", user.uid));
-      if (userDoc.exists()) {
-        const userData = userDoc.data();
-        
-        // Check if user is verified (if you have this field)
-        if (userData.verified === false) {
-          throw new Error('Account not yet verified by admin');
-        }
-
-        await AsyncStorage.setItem('currentUser', JSON.stringify({
-          uid: user.uid,
-          email: user.email,
-          name: userData.name,
-          role: userData.role
-        }));
-        
-        // Navigate to appropriate screen based on role
-        if (userData.role === 'teacher') {
-          navigation.replace('TeacherDashboard');
-        } else if (userData.role === 'student') {
-          navigation.replace('StudentDashboard');
-        } else {
-          navigation.replace('Main');
-        }
-      } else {
-        throw new Error('User data not found');
-      }
+      console.log('User logged in successfully:', user.uid);
     } catch (error) {
       console.error('Login error:', error);
       let errorMessage = 'Login failed. Please try again.';
@@ -80,9 +48,6 @@ const LoginScreen = ({ navigation }) => {
           break;
         case 'auth/wrong-password':
           errorMessage = 'Incorrect password';
-          break;
-        case 'auth/invalid-credential':
-          errorMessage = 'Invalid email or password';
           break;
         case 'auth/too-many-requests':
           errorMessage = 'Too many attempts. Account temporarily locked. Try again later or reset your password.';
