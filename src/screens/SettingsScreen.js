@@ -15,6 +15,8 @@ import { Ionicons } from '@expo/vector-icons';
 import MapView, { Marker, Circle } from 'react-native-maps';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { signOut } from 'firebase/auth';
+import { auth } from '../firebase/config';
 
 const GOOGLE_MAPS_API_KEY = 'YOUR_GOOGLE_MAPS_API_KEY'; // Replace with your actual API key
 
@@ -351,7 +353,15 @@ const SettingsScreen = ({ navigation }) => {
           'Are you sure you want to logout?',
           [
             { text: 'Cancel', style: 'cancel' },
-            { text: 'Logout', onPress: () => navigation.navigate('Login') }
+            { text: 'Logout', onPress: () => 
+              signOut(auth).then(()  => {
+                console.log("User signed out");
+                navigation.navigate('Login');
+              }).catch((error) => {
+                console.error(error);
+                Alert.alert("Error", "Failed to log out. Please try again.");
+                })
+             }
           ]
         );
       },
