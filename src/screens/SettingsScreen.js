@@ -288,17 +288,17 @@ const SettingsScreen = ({ navigation }) => {
         />
       ),
     },
-    {
-      title: 'Dark Mode',
-      icon: 'moon',
-      rightComponent: (
-        <Switch
-          value={settings.darkModeEnabled}
-          onValueChange={(value) => toggleSetting('darkModeEnabled', value)}
-          trackColor={{ false: '#767577', true: '#81b0ff' }}
-        />
-      ),
-    },
+    // {
+    //   title: 'Dark Mode',
+    //   icon: 'moon',
+    //   rightComponent: (
+    //     <Switch
+    //       value={settings.darkModeEnabled}
+    //       onValueChange={(value) => toggleSetting('darkModeEnabled', value)}
+    //       trackColor={{ false: '#767577', true: '#81b0ff' }}
+    //     />
+    //   ),
+    // },
     {
       title: 'Location Settings',
       icon: 'map',
@@ -529,9 +529,8 @@ const SettingsScreen = ({ navigation }) => {
   );
 
   return (
-    <View style={[styles.container, settings.darkModeEnabled && styles.darkContainer]}>
+    <View >
       <ScrollView style={styles.scrollContainer}>
-        <Text style={[styles.header, settings.darkModeEnabled && styles.darkText]}>Settings</Text>
         
         {settingsItems.map((item, index) => (
           <View key={index}>

@@ -20,6 +20,9 @@ import AvailabilityScreen from './src/screens/AvailabilityScreen';
 import AdminNotificationsScreen from './src/screens/AdminNotificationsScreen';
 import EditProfileScreen from './src/screens/EditProfileScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
+//
+import HelpSupportScreen from './src/screens/HelpSupportScreen';
+import AboutScreen from './src/screens/AboutScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -135,6 +138,8 @@ export default function App() {
               component={SettingsScreen}
               options={{ title: 'Settings' }}
             />
+            <Stack.Screen name="HelpSupport" component={HelpSupportScreen} options={{ title: 'Help & Support' }} />
+            <Stack.Screen name="About" component={AboutScreen} options={{ title: 'About' }} />
           </>
         ) : (
           // Non-logged-in user screens
